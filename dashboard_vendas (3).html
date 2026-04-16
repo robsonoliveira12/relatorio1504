@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Intelligence — Kiwify & Hotmart</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060609;
+  --bg2: #0d0d14;
+  --card: #0f0f18;
+  --card2: #14141f;
+  --border: #1e1e2e;
+  --border2: #252535;
+  --k: #00ffb3;
+  --k2: #00cc8f;
+  --k-dim: rgba(0,255,179,.08);
+  --k-glow: rgba(0,255,179,.15);
+  --h: #ff6b35;
+  --h2: #e05520;
+  --h-dim: rgba(255,107,53,.08);
+  --text: #e8eaf6;
+  --text2: #9394a5;
+  --text3: #555668;
+  --acc: #818cf8;
+  --acc-dim: rgba(129,140,248,.1);
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --info: #60a5fa;
+  --r: 10px;
+  --r2: 16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+/* ── GRAIN OVERLAY ── */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;opacity:.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+
+/* ── GRID BG ── */
+.grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:40px 40px;opacity:.3;mask-image:radial-gradient(ellipse 80% 80% at 50% 0%,#000 30%,transparent 100%)}
+
+.wrap{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:0 2rem 4rem}
+
+/* ── HEADER ── */
+.site-header{padding:1.75rem 0 0;display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2rem}
+.site-header::after{content:'';display:block;position:absolute;left:2rem;right:2rem;top:4.8rem;height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent)}
+
+.brand{display:flex;flex-direction:column;gap:.3rem}
+.brand-name{font-size:1.05rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text2)}
+.brand-title{font-size:2rem;font-weight:700;letter-spacing:-.04em;line-height:1;background:linear-gradient(135deg,var(--text) 0%,var(--text2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.brand-meta{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--text3);margin-top:.2rem}
+
+.header-right{display:flex;flex-direction:column;align-items:flex-end;gap:.6rem}
+.platform-row{display:flex;gap:.5rem}
+.plat-badge{display:flex;align-items:center;gap:.45rem;padding:.35rem .9rem .35rem .6rem;border-radius:100px;border:1px solid;font-family:'JetBrains Mono',monospace;font-size:.68rem;font-weight:500;letter-spacing:.04em}
+.plat-badge.k{border-color:var(--k2);color:var(--k);background:var(--k-dim)}
+.plat-badge.h{border-color:var(--h2);color:var(--h);background:var(--h-dim)}
+.plat-badge .dot{width:6px;height:6px;border-radius:50%;animation:blink 2.5s ease infinite}
+.plat-badge.k .dot{background:var(--k);box-shadow:0 0 6px var(--k)}
+.plat-badge.h .dot{background:var(--h);box-shadow:0 0 6px var(--h)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.header-kpi-row{display:flex;gap:1.5rem}
+.hkpi{text-align:right}
+.hkpi-val{font-size:1.3rem;font-weight:700;letter-spacing:-.03em}
+.hkpi-lbl{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+
+/* ── TABS ── */
+.tab-pane{display:none}
+.tab-pane.active{display:block;animation:panein .25s ease}
+@keyframes panein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SECTION LABEL ── */
+.sec{font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:500;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);margin-bottom:.85rem;display:flex;align-items:center;gap:.6rem}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── GRIDS ── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem;margin-bottom:1.75rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;margin-bottom:1.75rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;margin-bottom:1.75rem}
+.g1{margin-bottom:1.75rem}
+
+/* ── STAT CARD ── */
+.scard{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:1.1rem 1.25rem;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;animation:cardin .4s ease both}
+.scard:hover{transform:translateY(-2px);border-color:var(--border2)}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--line-color,var(--border2))}
+.scard.ck{--line-color:var(--k)}
+.scard.ch{--line-color:var(--h)}
+.scard.cg{--line-color:var(--success)}
+.scard.cw{--line-color:var(--warn)}
+.scard.cd{--line-color:var(--danger)}
+.scard.ci{--line-color:var(--info)}
+.scard.ca{--line-color:var(--acc)}
+.scard.cmix::before{background:linear-gradient(90deg,var(--k),var(--h))}
+@keyframes cardin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.scard-label{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:.5rem;display:flex;align-items:center;gap:.35rem}
+.scard-label .ld{width:4px;height:4px;border-radius:50%}
+.scard-val{font-size:1.75rem;font-weight:700;letter-spacing:-.04em;line-height:1}
+.scard-sub{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--text3);margin-top:.3rem;line-height:1.4}
+.cv-k{color:var(--k)}.cv-h{color:var(--h)}.cv-g{color:var(--success)}.cv-w{color:var(--warn)}.cv-d{color:var(--danger)}.cv-i{color:var(--info)}.cv-a{color:var(--acc)}
+
+/* ── PANEL ── */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:1.4rem 1.5rem;animation:cardin .4s ease both}
+.panel-head{display:flex;align-items:center;gap:.5rem;margin-bottom:1.1rem;flex-wrap:wrap}
+.panel-title{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2)}
+.pill{font-size:.56rem;padding:.1rem .42rem;border-radius:100px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+.pill-k{background:var(--k-dim);color:var(--k);border:1px solid var(--k2)44}
+.pill-h{background:var(--h-dim);color:var(--h);border:1px solid var(--h2)44}
+.pill-a{background:var(--acc-dim);color:var(--acc);border:1px solid var(--acc)44}
+
+/* ── BAR LIST ── */
+.bar-list{display:flex;flex-direction:column;gap:.6rem}
+.bar-row{display:flex;flex-direction:column;gap:.22rem}
+.bar-meta{display:flex;justify-content:space-between;font-size:.7rem}
+.bar-name{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66%}
+.bar-amt{font-family:'JetBrains Mono',monospace;font-size:.67rem;color:var(--text3)}
+.bar-track{height:4px;background:var(--border2);border-radius:100px;overflow:hidden}
+.bar-fill{height:100%;border-radius:100px}
+
+/* ── DONUT ── */
+.donut-wrap{display:flex;align-items:center;gap:1.5rem}
+.donut-svg-wrap{position:relative;width:100px;height:100px;flex-shrink:0}
+.donut-svg-wrap svg{transform:rotate(-90deg);width:100px;height:100px}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem}
+.donut-center .dv{font-size:1.2rem;font-weight:700;letter-spacing:-.04em}
+.donut-center .dl{font-family:'JetBrains Mono',monospace;font-size:.44rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em}
+.donut-legend{display:flex;flex-direction:column;gap:.48rem;flex:1}
+.dl-row{display:flex;align-items:center;justify-content:space-between;font-size:.7rem}
+.dl-left{display:flex;align-items:center;gap:.4rem}
+.dl-dot{width:6px;height:6px;border-radius:1px;flex-shrink:0}
+.dl-count{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--text3)}
+
+/* ── TABLE ── */
+.dtable{width:100%;border-collapse:collapse;font-size:.74rem}
+.dtable th{font-family:'JetBrains Mono',monospace;font-size:.54rem;color:var(--text3);text-align:left;padding:.38rem .5rem;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.1em;white-space:nowrap}
+.dtable td{padding:.5rem .5rem;border-bottom:1px solid var(--border)55;vertical-align:middle;line-height:1.4}
+.dtable tr:last-child td{border-bottom:none}
+.dtable tr:hover td{background:var(--card2)}
+.tm{font-family:'JetBrains Mono',monospace;font-size:.68rem}
+.tmuted{color:var(--text3)}
+.tbold{font-weight:600}
+
+/* ── CHIPS ── */
+.chip{display:inline-flex;align-items:center;padding:.1rem .38rem;border-radius:100px;font-family:'JetBrains Mono',monospace;font-size:.56rem;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+.chip-g{background:#34d39918;color:var(--success)}
+.chip-r{background:#f8717118;color:var(--danger)}
+.chip-y{background:#fbbf2418;color:var(--warn)}
+.chip-b{background:#60a5fa18;color:var(--info)}
+.chip-a{background:var(--acc-dim);color:var(--acc)}
+.chip-k{background:var(--k-dim);color:var(--k)}
+
+/* ── ALERTS ── */
+.alert{padding:.7rem 1rem;border-radius:8px;font-size:.71rem;line-height:1.6;display:flex;gap:.55rem;align-items:flex-start}
+.alert-ico{font-size:.9rem;flex-shrink:0;margin-top:.05rem}
+.alert-g{background:#34d39910;border:1px solid #34d39930;color:#6ee7b7}
+.alert-y{background:#fbbf2410;border:1px solid #fbbf2430;color:#fde68a}
+.alert-r{background:#f8717110;border:1px solid #f8717130;color:#fca5a5}
+.alert-b{background:#60a5fa10;border:1px solid #60a5fa30;color:#93c5fd}
+.alert-k{background:var(--k-dim);border:1px solid var(--k2)33;color:var(--k)}
+.stack{display:flex;flex-direction:column;gap:.5rem}
+
+/* ── HOUR CHART ── */
+.hchart{display:flex;align-items:flex-end;gap:2px;height:64px}
+.hbar-w{flex:1;height:100%;display:flex;align-items:flex-end}
+.hbar{width:100%;border-radius:2px 2px 0 0;min-height:2px;cursor:pointer;transition:opacity .2s}
+.hbar:hover{opacity:.7}
+.hlabels{display:flex;justify-content:space-between;margin-top:.3rem}
+.hlabels span{font-family:'JetBrains Mono',monospace;font-size:.5rem;color:var(--text3)}
+
+/* ── PAYMENT GRID ── */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.pcard{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:.6rem;text-align:center}
+.pcard-ico{font-size:.95rem;margin-bottom:.2rem}
+.pcard-name{font-family:'JetBrains Mono',monospace;font-size:.54rem;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.1rem}
+.pcard-n{font-size:.95rem;font-weight:700;letter-spacing:-.03em}
+
+/* ── FUNNEL ── */
+.funnel{display:flex;flex-direction:column;gap:.3rem}
+.fstep{display:flex;align-items:center;gap:.9rem;padding:.55rem .85rem;border-radius:8px;border:1px solid var(--border);background:var(--card2)}
+.fnum{font-size:1.1rem;font-weight:700;letter-spacing:-.04em;min-width:54px}
+.flbl{font-size:.74rem;font-weight:500;flex:1;color:var(--text2)}
+.farrow{text-align:center;color:var(--text3);font-size:.7rem}
+
+/* ── UTM TABLE ── */
+.utmbar{display:flex;align-items:center;gap:.7rem;padding:.42rem 0;border-bottom:1px solid var(--border)44}
+.utmbar:last-child{border-bottom:none}
+.utm-lbl{font-size:.74rem;font-weight:600;min-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.utm-track{flex:1;height:4px;background:var(--border2);border-radius:100px;overflow:hidden}
+.utm-fill{height:100%;border-radius:100px}
+.utm-meta{display:flex;gap:.5rem;justify-content:flex-end;min-width:160px;flex-wrap:wrap}
+.utm-meta span{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--text3)}
+
+/* ── BUMP SPECIFIC ── */
+.compare-row{display:flex;gap:.5rem;margin-bottom:.5rem}
+.compare-label{font-size:.68rem;font-weight:600;color:var(--text2);width:130px;flex-shrink:0;display:flex;align-items:center}
+.compare-bars{flex:1;display:flex;flex-direction:column;gap:.2rem}
+.cbar{height:22px;border-radius:4px;display:flex;align-items:center;padding:0 .5rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:500;transition:width .8s cubic-bezier(.4,0,.2,1)}
+
+/* ── TICKET GRID ── */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.titem{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:.7rem .9rem}
+.tprod{font-size:.62rem;color:var(--text3);margin-bottom:.2rem;font-weight:500}
+.tval{font-size:1.1rem;font-weight:700;letter-spacing:-.03em}
+.tn{font-family:'JetBrains Mono',monospace;font-size:.56rem;color:var(--text3);margin-top:.06rem}
+
+/* ── SIDEBAR LAYOUT ── */
+.dash-layout{display:flex;gap:0;min-height:calc(100vh - 180px)}
+
+.sidebar{width:210px;flex-shrink:0;display:flex;flex-direction:column;gap:.15rem;padding:.5rem .75rem 1.5rem;background:var(--card);border:1px solid var(--border);border-radius:var(--r2);position:sticky;top:1.5rem;align-self:flex-start;max-height:calc(100vh - 200px);overflow-y:auto}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:100px}
+
+.sidebar-section{font-family:'JetBrains Mono',monospace;font-size:.54rem;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);padding:.6rem .5rem .3rem;margin-bottom:.1rem}
+
+.sidebar .tab-btn{width:100%;justify-content:flex-start;padding:.5rem .6rem;border-radius:8px;gap:.55rem;font-size:.74rem;text-align:left}
+.sidebar .tab-btn .ti{font-size:.85rem;flex-shrink:0;width:18px;text-align:center}
+.sidebar .tab-btn .tb{flex:1}
+.sidebar .tab-btn:hover{background:var(--card2);color:var(--text)}
+.sidebar .tab-btn.active{background:var(--card2);color:var(--text);box-shadow:inset 2px 0 0 var(--k)}
+
+.sidebar-footer{margin-top:auto;padding-top:.75rem;border-top:1px solid var(--border)}
+.sf-line{font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--text3);padding:.1rem .5rem}
+
+.dash-main{flex:1;min-width:0;padding-left:1.25rem}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1024px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){
+  .dash-layout{flex-direction:column}
+  .sidebar{width:100%;position:static;flex-direction:row;flex-wrap:wrap;max-height:none;padding:.5rem}
+  .sidebar .tab-btn{width:auto;flex:1;min-width:120px;justify-content:center}
+  .sidebar-section,.sidebar-footer{display:none}
+  .dash-main{padding-left:0}
+}
+@media(max-width:700px){.g4,.g3,.g2{grid-template-columns:1fr}.site-header{flex-direction:column;gap:1rem}.header-right{align-items:flex-start}.hkpi-val{font-size:1.1rem}.pgrid{grid-template-columns:repeat(2,1fr)}.tgrid{grid-template-columns:1fr}.sidebar .tab-btn .tb{display:none}.sidebar .tab-btn .ti{width:auto}}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="wrap">
+
+<!-- ═══ HEADER ═══ -->
+<header class="site-header">
+  <div class="brand">
+    <div class="brand-name">Sales Intelligence</div>
+    <div class="brand-title">Dashboard de Vendas</div>
+    <div class="brand-meta">15 abr 2026 · exportado 16 abr 2026 · 180 transações</div>
+  </div>
+  <div class="header-right">
+    <div class="platform-row">
+      <div class="plat-badge k"><div class="dot"></div>Kiwify · 153</div>
+      <div class="plat-badge h"><div class="dot"></div>Hotmart · 27</div>
+    </div>
+    <div class="header-kpi-row">
+      <div class="hkpi">
+        <div class="hkpi-val cv-g">R$ 6.001</div>
+        <div class="hkpi-lbl">receita líquida</div>
+      </div>
+      <div class="hkpi">
+        <div class="hkpi-val cv-k">29,4%</div>
+        <div class="hkpi-lbl">conversão Kiwify</div>
+      </div>
+      <div class="hkpi">
+        <div class="hkpi-val cv-w">R$ 226</div>
+        <div class="hkpi-lbl">ticket médio</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ SIDEBAR + MAIN ═══ -->
+<div class="dash-layout">
+
+<nav class="sidebar">
+  <div class="sidebar-section">Navegação</div>
+  <button class="tab-btn active" onclick="sw('geral',this)"><span class="ti">📊</span><span class="tb">Visão Geral</span></button>
+  <button class="tab-btn" onclick="sw('ticket',this)"><span class="ti">🎯</span><span class="tb">Ticket Médio</span></button>
+  <button class="tab-btn" onclick="sw('bump',this)"><span class="ti">🚀</span><span class="tb">Order Bump & Upsell</span></button>
+  <button class="tab-btn" onclick="sw('recuperacao',this)"><span class="ti">🔄</span><span class="tb">Recuperação</span></button>
+  <button class="tab-btn" onclick="sw('utms',this)"><span class="ti">📡</span><span class="tb">UTMs & Origens</span></button>
+  <button class="tab-btn" onclick="sw('produtos',this)"><span class="ti">📦</span><span class="tb">Produtos</span></button>
+  <button class="tab-btn" onclick="sw('afiliados',this)"><span class="ti">🤝</span><span class="tb">Afiliados</span></button>
+  <div class="sidebar-footer">
+    <div class="sf-line">📅 15 abr 2026</div>
+    <div class="sf-line">180 transações</div>
+  </div>
+</nav>
+
+<div class="dash-main">
+
+<!-- ═══════════════════════════════
+     TAB: VISÃO GERAL
+════════════════════════════════ -->
+<div id="tab-geral" class="tab-pane active">
+
+  <div class="sec">KPIs consolidados</div>
+  <div class="g4">
+    <div class="scard cmix" style="animation-delay:.05s">
+      <div class="scard-label"><div class="ld" style="background:linear-gradient(135deg,var(--k),var(--h))"></div>Total transações</div>
+      <div class="scard-val cv-a">180</div>
+      <div class="scard-sub">153 Kiwify · 27 Hotmart</div>
+    </div>
+    <div class="scard cg" style="animation-delay:.1s">
+      <div class="scard-label"><div class="ld" style="background:var(--success)"></div>Receita líquida</div>
+      <div class="scard-val cv-g">R$ 6.001</div>
+      <div class="scard-sub">R$ 5.812 Kiwify · R$ 189 Hotmart</div>
+    </div>
+    <div class="scard cw" style="animation-delay:.15s">
+      <div class="scard-label"><div class="ld" style="background:var(--warn)"></div>Aprovação Kiwify</div>
+      <div class="scard-val cv-k">29,4%</div>
+      <div class="scard-sub">45 pagas de 153 · Hotmart: 3,7%</div>
+    </div>
+    <div class="scard ci" style="animation-delay:.2s">
+      <div class="scard-label"><div class="ld" style="background:var(--info)"></div>Ticket médio global</div>
+      <div class="scard-val cv-i">R$ 226</div>
+      <div class="scard-sub">Kiwify R$226,71 · Hotmart R$143,74</div>
+    </div>
+  </div>
+
+  <div class="sec">Status das vendas</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Kiwify</span><span class="pill pill-k">153 transações</span></div>
+      <div class="donut-wrap">
+        <div class="donut-svg-wrap">
+          <svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#1e1e2e" stroke-width="3.5"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#00ffb3" stroke-width="3.5" stroke-dasharray="29.4 70.6" stroke-dashoffset="0"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f87171" stroke-width="3.5" stroke-dasharray="64.1 35.9" stroke-dashoffset="-29.4"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-dasharray="5.9 94.1" stroke-dashoffset="-93.5"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#818cf8" stroke-width="3.5" stroke-dasharray="0.7 99.3" stroke-dashoffset="-99.4"/>
+          </svg>
+          <div class="donut-center"><div class="dv cv-k">153</div><div class="dl">total</div></div>
+        </div>
+        <div class="donut-legend">
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#00ffb3"></div>Pago</div><div class="dl-count">45 (29,4%)</div></div>
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#f87171"></div>Recusado</div><div class="dl-count">98 (64,1%)</div></div>
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#fbbf24"></div>Aguardando</div><div class="dl-count">9 (5,9%)</div></div>
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#818cf8"></div>Reembolsado</div><div class="dl-count">1 (0,7%)</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Hotmart</span><span class="pill pill-h">27 transações · 100% assinaturas</span></div>
+      <div class="donut-wrap">
+        <div class="donut-svg-wrap">
+          <svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#1e1e2e" stroke-width="3.5"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#00ffb3" stroke-width="3.5" stroke-dasharray="3.7 96.3" stroke-dashoffset="0"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f87171" stroke-width="3.5" stroke-dasharray="55.6 44.4" stroke-dashoffset="-3.7"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-dasharray="33.3 66.7" stroke-dashoffset="-59.3"/>
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke="#818cf8" stroke-width="3.5" stroke-dasharray="7.4 92.6" stroke-dashoffset="-92.6"/>
+          </svg>
+          <div class="donut-center"><div class="dv cv-h">27</div><div class="dl">total</div></div>
+        </div>
+        <div class="donut-legend">
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#00ffb3"></div>Aprovado</div><div class="dl-count">1 (3,7%)</div></div>
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#f87171"></div>Atrasado</div><div class="dl-count">15 (55,6%)</div></div>
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#fbbf24"></div>Aguardando</div><div class="dl-count">9 (33,3%)</div></div>
+          <div class="dl-row"><div class="dl-left"><div class="dl-dot" style="background:#818cf8"></div>Boleto</div><div class="dl-count">2 (7,4%)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Pagamentos & Horários</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Formas de pagamento</span><span class="pill pill-k">Kiwify</span></div>
+      <div class="pgrid">
+        <div class="pcard"><div class="pcard-ico">💳</div><div class="pcard-name">Mastercard</div><div class="pcard-n cv-h">67</div></div>
+        <div class="pcard"><div class="pcard-ico">💳</div><div class="pcard-name">Visa</div><div class="pcard-n cv-a">47</div></div>
+        <div class="pcard"><div class="pcard-ico">⚡</div><div class="pcard-name">Pix</div><div class="pcard-n cv-k">28</div></div>
+        <div class="pcard"><div class="pcard-ico">💳</div><div class="pcard-name">Elo</div><div class="pcard-n cv-w">3</div></div>
+        <div class="pcard"><div class="pcard-ico">📄</div><div class="pcard-name">Boleto</div><div class="pcard-n tmuted">2</div></div>
+        <div class="pcard"><div class="pcard-ico">💳</div><div class="pcard-name">Amex</div><div class="pcard-n tmuted">1</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Tentativas por hora</span><span class="pill pill-k">Kiwify</span></div>
+      <div class="hchart" id="hchart"></div>
+      <div class="hlabels"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>23h</span></div>
+    </div>
+  </div>
+
+  <div class="sec">Motivos de recusa</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">98 recusas</span><span class="pill pill-k">Kiwify</span></div>
+    <div style="display:flex;flex-direction:column;gap:.7rem">
+      <div style="display:flex;align-items:center;gap:.9rem">
+        <span style="font-size:1rem">🏦</span>
+        <div style="flex:1"><div style="font-size:.73rem;font-weight:600;margin-bottom:.22rem">Recusado pelo banco</div><div class="bar-track"><div class="bar-fill" style="width:79.6%;background:var(--danger)"></div></div></div>
+        <div class="tm tmuted">78 &nbsp;<span class="chip chip-r">79,6%</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:.9rem">
+        <span style="font-size:1rem">💸</span>
+        <div style="flex:1"><div style="font-size:.73rem;font-weight:600;margin-bottom:.22rem">Saldo insuficiente</div><div class="bar-track"><div class="bar-fill" style="width:17.3%;background:var(--warn)"></div></div></div>
+        <div class="tm tmuted">17 &nbsp;<span class="chip chip-y">17,3%</span></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:.9rem">
+        <span style="font-size:1rem">🛡️</span>
+        <div style="flex:1"><div style="font-size:.73rem;font-weight:600;margin-bottom:.22rem">Antifraude</div><div class="bar-track"><div class="bar-fill" style="width:3.1%;background:var(--acc)"></div></div></div>
+        <div class="tm tmuted">3 &nbsp;<span class="chip chip-a">3,1%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     TAB: TICKET MÉDIO
+════════════════════════════════ -->
+<div id="tab-ticket" class="tab-pane">
+
+  <div class="sec">Tickets por plataforma</div>
+  <div class="g4">
+    <div class="scard ck"><div class="scard-label"><div class="ld" style="background:var(--k)"></div>Ticket médio Kiwify</div><div class="scard-val cv-k">R$ 226,71</div><div class="scard-sub">45 vendas aprovadas</div></div>
+    <div class="scard ch"><div class="scard-label"><div class="ld" style="background:var(--h)"></div>Ticket médio Hotmart</div><div class="scard-val cv-h">R$ 143,74</div><div class="scard-sub">ticket médio das ofertas (1 aprv. R$188,70)</div></div>
+    <div class="scard ci"><div class="scard-label"><div class="ld" style="background:var(--info)"></div>Maior ticket</div><div class="scard-val cv-w">R$ 865</div><div class="scard-sub">Super Pixel · 1 venda · 12x · via bump</div></div>
+    <div class="scard ca"><div class="scard-label"><div class="ld" style="background:var(--acc)"></div>À vista vs parcelado</div><div class="scard-val cv-a">64%</div><div class="scard-sub">das vendas são à vista (1x)</div></div>
+  </div>
+
+  <div class="sec">Ticket por produto — Kiwify (aprovadas)</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Produtos × ticket médio × vendas</span><span class="pill pill-k">Kiwify</span></div>
+    <div class="tgrid">
+      <div class="titem"><div class="tprod">Super Pixel</div><div class="tval cv-w">R$ 865,03</div><div class="tn">n=1 · via order bump</div></div>
+      <div class="titem"><div class="tprod">Super Presell Ultimate</div><div class="tval cv-k">R$ 267,15</div><div class="tn">n=21 · produto principal</div></div>
+      <div class="titem"><div class="tprod">Super Presell Ultimate Pro</div><div class="tval cv-k" style="color:#00cc8f">R$ 236,75</div><div class="tn">n=7</div></div>
+      <div class="titem"><div class="tprod">Super Links</div><div class="tval cv-a">R$ 201,95</div><div class="tn">n=4</div></div>
+      <div class="titem"><div class="tprod">Super Links PRO</div><div class="tval cv-a">R$ 197,00</div><div class="tn">n=1</div></div>
+      <div class="titem"><div class="tprod">Combo Máquina de Vendas 360°</div><div class="tval cv-a">R$ 197,00</div><div class="tn">n=1</div></div>
+      <div class="titem"><div class="tprod">Subdomínios Ilimitados</div><div class="tval cv-w">R$ 127,00</div><div class="tn">n=1</div></div>
+      <div class="titem"><div class="tprod">Pack Modelos Premium</div><div class="tval cv-w">R$ 101,42</div><div class="tn">n=4 · muito via bump</div></div>
+      <div class="titem"><div class="tprod">ClickPro</div><div class="tval tmuted">R$ 67,00</div><div class="tn">n=5</div></div>
+    </div>
+  </div>
+
+  <div class="sec">Ticket por produto — Hotmart (todas as transações)</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Produtos × ticket médio</span><span class="pill pill-h">Hotmart</span></div>
+    <div class="tgrid">
+      <div class="titem"><div class="tprod">Super Links Pro 2024</div><div class="tval cv-h">R$ 204,68</div><div class="tn">n=2 transações</div></div>
+      <div class="titem"><div class="tprod">goHacks</div><div class="tval" style="color:#ff8c60">R$ 156,81</div><div class="tn">n=1 transação</div></div>
+      <div class="titem"><div class="tprod">Super Links 2024</div><div class="tval" style="color:#ff8c60">R$ 155,19</div><div class="tn">n=11 transações</div></div>
+      <div class="titem"><div class="tprod">Super Presell</div><div class="tval cv-w">R$ 127,42</div><div class="tn">n=12 transações</div></div>
+      <div class="titem"><div class="tprod">Plugin Super Presell</div><div class="tval tmuted">R$ 78,63</div><div class="tn">n=1 transação</div></div>
+    </div>
+  </div>
+
+  <div class="sec">Ticket por número de parcelas — Kiwify</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Parcelamento × receita · à vista domina em volume, parcelado em valor</span><span class="pill pill-k">Kiwify</span></div>
+    <div class="bar-list">
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">12x &nbsp;— maior ticket</span><span class="bar-amt">R$ 865,03 · n=1 · R$865 total</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--warn)"></div></div></div>
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">10x</span><span class="bar-amt">R$ 297,21 · n=2 · R$594 total</span></div><div class="bar-track"><div class="bar-fill" style="width:34%;background:var(--acc)"></div></div></div>
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">6x</span><span class="bar-amt">R$ 289,29 · n=1 · R$289 total</span></div><div class="bar-track"><div class="bar-fill" style="width:33%;background:var(--k)cc"></div></div></div>
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">5x</span><span class="bar-amt">R$ 273,45 · n=2 · R$547 total</span></div><div class="bar-track"><div class="bar-fill" style="width:31%;background:var(--k)bb"></div></div></div>
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">4x</span><span class="bar-amt">R$ 268,63 · n=3 · R$806 total</span></div><div class="bar-track"><div class="bar-fill" style="width:31%;background:var(--k)aa"></div></div></div>
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">2x</span><span class="bar-amt">R$ 270,53 · n=1 · R$271 total</span></div><div class="bar-track"><div class="bar-fill" style="width:31%;background:var(--k)99"></div></div></div>
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">3x</span><span class="bar-amt">R$ 240,67 · n=4 · R$963 total</span></div><div class="bar-track"><div class="bar-fill" style="width:28%;background:var(--k)88"></div></div></div>
+      <div class="bar-row"><div class="bar-meta"><span class="bar-name">1x — à vista (maioria)</span><span class="bar-amt">R$ 191,37 · n=29 · R$5.550 total</span></div><div class="bar-track"><div class="bar-fill" style="width:22%;background:var(--k)66"></div></div></div>
+    </div>
+    <div class="alert alert-b" style="margin-top:1rem"><div class="alert-ico">💡</div><div><strong>À vista = 64% das vendas mas só 54% da receita.</strong> Parcelamentos têm ticket 30–55% maior — incentivar parcelamento nos criativos pode aumentar receita sem aumentar volume.</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     TAB: ORDER BUMP & UPSELL
+════════════════════════════════ -->
+<div id="tab-bump" class="tab-pane">
+
+  <div class="sec">KPIs — Order Bump One-Click (Kiwify)</div>
+  <div class="g4">
+    <div class="scard ck"><div class="scard-label"><div class="ld" style="background:var(--k)"></div>Taxa de uptake</div><div class="scard-val cv-k">13,5%</div><div class="scard-sub">5 de 37 compradores aceitaram o bump</div></div>
+    <div class="scard cg"><div class="scard-label"><div class="ld" style="background:var(--success)"></div>Conversão do bump</div><div class="scard-val cv-g">71,4%</div><div class="scard-sub">5 pagos de 7 · 2,6× mais que tráfego frio</div></div>
+    <div class="scard ci"><div class="scard-label"><div class="ld" style="background:var(--info)"></div>Ticket médio bump</div><div class="scard-val cv-i">R$ 171,41</div><div class="scard-sub">vs R$123,88 normal · <strong>+38%</strong></div></div>
+    <div class="scard cw"><div class="scard-label"><div class="ld" style="background:var(--warn)"></div>Receita extra</div><div class="scard-val cv-w">R$ 857,06</div><div class="scard-sub">14,7% da receita total sem custo de tráfego</div></div>
+  </div>
+
+  <div class="sec">Normal vs Order Bump — comparação</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Métricas lado a lado</span></div>
+      <table class="dtable">
+        <thead><tr><th>Métrica</th><th style="color:var(--text3)">Normal</th><th style="color:var(--k)">Bump</th><th>Δ</th></tr></thead>
+        <tbody>
+          <tr><td class="tbold">Tentativas</td><td class="tm">146</td><td class="tm cv-k">7</td><td class="tm tmuted">—</td></tr>
+          <tr><td class="tbold">Aprovadas</td><td class="tm">40</td><td class="tm cv-k">5</td><td class="tm tmuted">—</td></tr>
+          <tr><td class="tbold">Conversão</td><td class="tm">27,4%</td><td class="tm cv-g">71,4%</td><td><span class="chip chip-g">+161%</span></td></tr>
+          <tr><td class="tbold">Ticket médio</td><td class="tm">R$ 123,88</td><td class="tm cv-k">R$ 171,41</td><td><span class="chip chip-g">+38%</span></td></tr>
+          <tr><td class="tbold">Receita total</td><td class="tm">R$ 4.955</td><td class="tm cv-k">R$ 857</td><td class="tm tmuted">14,7% do total</td></tr>
+          <tr><td class="tbold">Taxa recusa</td><td class="tm">65,8%</td><td class="tm cv-g">28,6%</td><td><span class="chip chip-g">−56%</span></td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-k" style="margin-top:1rem"><div class="alert-ico">🔥</div><div><strong>Bump converte 2,6× mais.</strong> Clientes que já compraram têm intenção provada — é o canal com melhor ROI sem nenhum investimento extra em tráfego.</div></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Produtos vendidos como bump</span></div>
+      <div class="bar-list" style="margin-bottom:1.25rem">
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Pack Modelos Premium</span><span class="bar-amt">3 tentativas · 2 pagas · R$170</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--k)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Pixel ⭐</span><span class="bar-amt">1 paga · R$462 líquido</span></div><div class="bar-track"><div class="bar-fill" style="width:33%;background:var(--warn)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Presell Ultimate Pro</span><span class="bar-amt">1 paga · R$133 líquido</span></div><div class="bar-track"><div class="bar-fill" style="width:33%;background:var(--k)bb"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Links</span><span class="bar-amt">1 paga · R$92 líquido</span></div><div class="bar-track"><div class="bar-fill" style="width:33%;background:var(--k)88"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Presell Ultimate</span><span class="bar-amt">1 tentativa · recusado</span></div><div class="bar-track"><div class="bar-fill" style="width:14%;background:var(--danger)55"></div></div></div>
+      </div>
+      <div class="panel-head" style="margin-top:.5rem"><span class="panel-title" style="font-size:.65rem">👥 Clientes com múltiplas compras aprovadas</span></div>
+      <table class="dtable">
+        <thead><tr><th>Email</th><th>Produtos</th></tr></thead>
+        <tbody>
+          <tr><td class="tm tmuted" style="font-size:.6rem">isa.guto0204@...</td><td style="font-size:.67rem">Pack Modelos + <strong>Super Presell Ultimate</strong></td></tr>
+          <tr><td class="tm tmuted" style="font-size:.6rem">euhilda.malagutti@...</td><td style="font-size:.67rem">Pack Modelos + <strong>Super Presell Ult. Pro</strong></td></tr>
+          <tr><td class="tm tmuted" style="font-size:.6rem">luanoalencar@...</td><td style="font-size:.67rem">Pack + Subdomínios + <strong>Super Presell Ult.</strong> 🏆</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec">UTMs que originaram os order bumps</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Rastreamento de origem — 7 bumps</span><span class="pill pill-k">Kiwify</span></div>
+    <table class="dtable">
+      <thead><tr><th>Produto</th><th>Status</th><th>utm_source</th><th>utm_campaign</th><th>utm_medium</th><th>SCK / Afiliado</th><th>Líquido</th></tr></thead>
+      <tbody>
+        <tr><td class="tbold">Pack Modelos Premium</td><td><span class="chip chip-g">pago</span></td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">sem rastreamento</td><td class="tm cv-k">R$ 85,19</td></tr>
+        <tr><td class="tbold">Pack Modelos Premium</td><td><span class="chip chip-r">recusado</span></td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">sem rastreamento</td><td class="tm tmuted">—</td></tr>
+        <tr><td class="tbold">Super Presell Ultimate</td><td><span class="chip chip-r">recusado</span></td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm" style="color:var(--acc)">pagina_oficial · METODO PNG</td><td class="tm tmuted">—</td></tr>
+        <tr><td class="tbold">Super Links</td><td><span class="chip chip-g">pago</span></td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm" style="color:var(--acc)">PINNER COMPANY</td><td class="tm cv-k">R$ 92,34</td></tr>
+        <tr style="background:var(--k-dim)"><td class="tbold" style="color:var(--k)">Super Presell Ult. Pro ⭐</td><td><span class="chip chip-g">pago</span></td><td class="tm cv-k">comercial</td><td class="tm cv-k">superpresell</td><td class="tm cv-k">1licenca</td><td class="tm" style="color:var(--k)">content: dezembro</td><td class="tm cv-k">R$ 132,53</td></tr>
+        <tr><td class="tbold" style="color:var(--warn)">Super Pixel 💰</td><td><span class="chip chip-g">pago</span></td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm" style="color:var(--acc)">pagina_oficial · EJS MARKETING</td><td class="tm cv-w">R$ 461,81</td></tr>
+        <tr><td class="tbold">Pack Modelos Premium</td><td><span class="chip chip-g">pago</span></td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm tmuted">sem rastreamento</td><td class="tm cv-k">R$ 85,19</td></tr>
+      </tbody>
+    </table>
+    <div class="alert alert-y" style="margin-top:1rem"><div class="alert-ico">⚠️</div><div><strong>6 de 7 bumps sem UTM rastreado.</strong> A Kiwify não propaga os UTMs da compra original para o one-click. Único rastreado: <strong>comercial/superpresell/1licenca</strong>. O Super Pixel (R$462 líquido!) veio via afiliado pagina_oficial sem UTM — origem perdida.</div></div>
+  </div>
+
+  <div class="sec">Funil de uptake</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Jornada do comprador → bump</span></div>
+    <div class="funnel">
+      <div class="fstep" style="border-color:var(--acc)33"><div class="fnum cv-a">37</div><div class="flbl">Compradores únicos com venda aprovada — base elegível</div><div><span class="chip chip-a">100%</span></div></div>
+      <div class="farrow">▼</div>
+      <div class="fstep" style="border-color:var(--info)33"><div class="fnum cv-i">6</div><div class="flbl">Clientes que visualizaram/tentaram o bump</div><div><span class="chip chip-b">16,2% expostos</span></div></div>
+      <div class="farrow">▼</div>
+      <div class="fstep" style="border-color:var(--k)33"><div class="fnum cv-k">5</div><div class="flbl">Pagaram o order bump (one-click)</div><div><span class="chip chip-k">13,5% uptake · 71,4% conv.</span></div></div>
+    </div>
+    <div class="alert alert-g" style="margin-top:1rem"><div class="alert-ico">💡</div><div><strong>Oportunidade:</strong> só 16% foram expostos ao bump. Aumentando para 50% mantendo 71% de conversão, a receita extra sobe de R$857 para ~<strong>R$2.666</strong> — +R$1.800 sem nenhum custo de tráfego.</div></div>
+  </div>
+
+  <div class="sec">Hotmart — Recorrência de assinaturas</div>
+  <div class="g3">
+    <div class="scard ch"><div class="scard-label"><div class="ld" style="background:var(--h)"></div>Tipo de venda</div><div class="scard-val cv-h">100%</div><div class="scard-sub">Todas as 27 são assinaturas recorrentes</div></div>
+    <div class="scard cw"><div class="scard-label"><div class="ld" style="background:var(--warn)"></div>Sem upgrades</div><div class="scard-val cv-w">0</div><div class="scard-sub">Nenhuma "Oferta de Upgrade" no período</div></div>
+    <div class="scard cd"><div class="scard-label"><div class="ld" style="background:var(--danger)"></div>12ª parcela atrasada</div><div class="scard-val cv-d">8/8</div><div class="scard-sub">100% dos clientes na 12ª parcela em atraso</div></div>
+  </div>
+
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Renovações × Status</span><span class="pill pill-h">Hotmart · assinaturas</span></div>
+    <table class="dtable">
+      <thead><tr><th>Renovação</th><th>Total</th><th>Aprovado</th><th>Atrasado</th><th>Aguardando</th><th>Boleto</th><th>Valor oferta</th><th>Situação</th></tr></thead>
+      <tbody>
+        <tr><td class="tbold cv-h">2ª cobrança</td><td class="tm">15</td><td class="tm cv-g">1</td><td class="tm cv-d">8</td><td class="tm cv-w">4</td><td class="tm tmuted">2</td><td class="tm">R$ 2.350,96</td><td><span class="chip chip-y">Crítico</span></td></tr>
+        <tr><td class="tbold cv-h">3ª cobrança</td><td class="tm">9</td><td class="tm tmuted">0</td><td class="tm cv-d">4</td><td class="tm cv-w">5</td><td class="tm tmuted">0</td><td class="tm">R$ 1.208,25</td><td><span class="chip chip-r">Alto risco</span></td></tr>
+        <tr><td class="tbold cv-h">4ª cobrança</td><td class="tm">3</td><td class="tm tmuted">0</td><td class="tm cv-d">3</td><td class="tm tmuted">0</td><td class="tm tmuted">0</td><td class="tm">R$ 321,78</td><td><span class="chip chip-r">Churn</span></td></tr>
+      </tbody>
+    </table>
+    <div class="alert alert-r" style="margin-top:1rem"><div class="alert-ico">🚨</div><div><strong>Todos os 8 clientes na 12ª parcela estão Atrasados.</strong> São clientes de longa data com cartões provavelmente expirados — prioridade máxima de recuperação por serem os mais engajados.</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     TAB: RECUPERAÇÃO
+════════════════════════════════ -->
+<div id="tab-recuperacao" class="tab-pane">
+
+  <div class="sec">Potencial de recuperação</div>
+  <div class="g4">
+    <div class="scard cd"><div class="scard-label"><div class="ld" style="background:var(--danger)"></div>Receita perdida (recusadas)</div><div class="scard-val cv-d">R$ 26.917</div><div class="scard-sub">98 vendas recusadas Kiwify</div></div>
+    <div class="scard cw"><div class="scard-label"><div class="ld" style="background:var(--warn)"></div>Em risco (waiting)</div><div class="scard-val cv-w">R$ 1.344</div><div class="scard-sub">9 aguardando · avg R$149</div></div>
+    <div class="scard ch"><div class="scard-label"><div class="ld" style="background:var(--h)"></div>Hotmart pendente</div><div class="scard-val cv-h">R$ 3.881</div><div class="scard-sub">Soma das ofertas · só R$189 confirmado</div></div>
+    <div class="scard ci"><div class="scard-label"><div class="ld" style="background:var(--info)"></div>Receita gerada (aprovadas)</div><div class="scard-val cv-i">R$ 10.202</div><div class="scard-sub">Valor bruto das 45 aprovadas Kiwify</div></div>
+  </div>
+
+  <div class="sec">Funil de conversão Kiwify</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Jornada completa do checkout</span><span class="pill pill-k">Kiwify</span></div>
+    <div class="funnel">
+      <div class="fstep" style="border-color:var(--acc)33"><div class="fnum cv-a">153</div><div class="flbl">Tentativas de compra</div><div><span class="chip chip-a">100%</span></div></div>
+      <div class="farrow">▼</div>
+      <div class="fstep" style="border-color:var(--danger)33"><div class="fnum cv-d">−98</div><div class="flbl">Recusadas pelo processador</div><div><span class="chip chip-r">64,1% perdas</span></div></div>
+      <div class="farrow">▼</div>
+      <div class="fstep" style="border-color:var(--warn)33"><div class="fnum cv-w">9</div><div class="flbl">Aguardando confirmação (Pix/Boleto)</div><div><span class="chip chip-y">em aberto</span></div></div>
+      <div class="farrow">▼</div>
+      <div class="fstep" style="border-color:var(--success)33"><div class="fnum cv-g">45</div><div class="flbl">Vendas aprovadas e pagas</div><div><span class="chip chip-g">29,4% conversão</span></div></div>
+    </div>
+  </div>
+
+  <div class="sec">Estratégias por tipo de recusa</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Recusas bancárias</span><span style="font-size:.65rem;font-weight:700;color:var(--danger)">78 vendas</span></div>
+      <div class="stack">
+        <div class="alert alert-g"><div class="alert-ico">⚡</div><div><strong>Pix imediato:</strong> Após recusa no cartão, ofereça Pix na hora. Taxa de recusa do Pix é 0% — maior alavanca disponível.</div></div>
+        <div class="alert alert-b"><div class="alert-ico">🔁</div><div><strong>Retry automático:</strong> Reprocessar após 24–48h recupera 15–25% das recusas bancárias sem ação manual.</div></div>
+        <div class="alert alert-y"><div class="alert-ico">💬</div><div><strong>WhatsApp em 30 min:</strong> Contato humano após recusa converte 3–5× mais que automação. Janela de interesse fecha rápido.</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Saldo insuficiente + Hotmart atraso</span></div>
+      <div class="stack">
+        <div class="alert alert-b"><div class="alert-ico">📅</div><div><strong>Reagende para data de pagamento:</strong> Ofereça link de retry em 3–5 dias. Muitos recebem salário no início/meio do mês.</div></div>
+        <div class="alert alert-g"><div class="alert-ico">🎯</div><div><strong>Downgrade de oferta:</strong> Apresente ClickPro (R$67) ou Pack Modelos (R$97) para capturar o cliente e fazer upsell depois.</div></div>
+        <div class="alert alert-y"><div class="alert-ico">🔗</div><div><strong>Hotmart — link de atualização:</strong> Envie manualmente para os 15 clientes atrasados. Ação humana &gt; automação.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Simulação de recuperação</div>
+  <div class="g3">
+    <div class="scard cd"><div class="scard-label"><div class="ld" style="background:var(--danger)"></div>Conservador (5%)</div><div class="scard-val" style="color:#fca5a5">R$ 1.346</div><div class="scard-sub">~5 vendas recuperadas</div></div>
+    <div class="scard cw"><div class="scard-label"><div class="ld" style="background:var(--warn)"></div>Moderado (15%)</div><div class="scard-val cv-w">R$ 4.038</div><div class="scard-sub">~15 vendas recuperadas</div></div>
+    <div class="scard ci"><div class="scard-label"><div class="ld" style="background:var(--info)"></div>Otimista (25%)</div><div class="scard-val cv-i">R$ 6.729</div><div class="scard-sub">~25 vendas recuperadas</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     TAB: UTMs & ORIGENS
+════════════════════════════════ -->
+<div id="tab-utms" class="tab-pane">
+
+  <div class="sec">Performance por origem — Kiwify (utm_source)</div>
+  <div class="g4">
+    <div class="scard ck"><div class="scard-label"><div class="ld" style="background:var(--k)"></div>comercial · R$937</div><div class="scard-val cv-k">100%</div><div class="scard-sub">5/5 · ticket R$187 · 🔥 melhor canal</div></div>
+    <div class="scard ci"><div class="scard-label"><div class="ld" style="background:var(--info)"></div>google · R$384</div><div class="scard-val cv-i">66,7%</div><div class="scard-sub">3 tent. · 2 pagas · ticket R$192</div></div>
+    <div class="scard cw"><div class="scard-label"><div class="ld" style="background:var(--warn)"></div>alunodpd · R$121</div><div class="scard-val cv-w">50,0%</div><div class="scard-sub">2 tent. · 1 paga</div></div>
+    <div class="scard cd"><div class="scard-label"><div class="ld" style="background:var(--danger)"></div>Direto/sem UTM · R$4.371</div><div class="scard-val cv-d">25,9%</div><div class="scard-sub">143 tent. · 37 pagas · ticket R$118</div></div>
+  </div>
+
+  <div class="sec">Tabelas detalhadas por parâmetro</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">utm_source × receita</span><span class="pill pill-k">Kiwify</span></div>
+      <table class="dtable">
+        <thead><tr><th>Source</th><th>Tent.</th><th>Aprv.</th><th>Conv.</th><th>Receita</th><th>Ticket</th></tr></thead>
+        <tbody>
+          <tr style="background:var(--k-dim)"><td class="tbold cv-k">comercial</td><td class="tm">5</td><td class="tm cv-g">5</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-k">R$936,71</td><td class="tm">R$187,34</td></tr>
+          <tr><td class="tbold cv-i">google</td><td class="tm">3</td><td class="tm cv-g">2</td><td><span class="chip chip-b">66,7%</span></td><td class="tm cv-i">R$383,75</td><td class="tm">R$191,88</td></tr>
+          <tr><td class="tbold cv-w">alunodpd</td><td class="tm">2</td><td class="tm cv-g">1</td><td><span class="chip chip-y">50%</span></td><td class="tm cv-w">R$120,84</td><td class="tm">R$120,84</td></tr>
+          <tr><td class="tbold tmuted">sem UTM</td><td class="tm">143</td><td class="tm cv-g">37</td><td><span class="chip chip-r">25,9%</span></td><td class="tm tmuted">R$4.371,08</td><td class="tm tmuted">R$118,13</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">utm_campaign × receita</span><span class="pill pill-k">Kiwify</span></div>
+      <table class="dtable">
+        <thead><tr><th>Campaign</th><th>Tent.</th><th>Aprv.</th><th>Conv.</th><th>Receita</th><th>Ticket</th></tr></thead>
+        <tbody>
+          <tr style="background:var(--k-dim)"><td class="tbold cv-k">superpresell</td><td class="tm">5</td><td class="tm cv-g">5</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-k">R$936,71</td><td class="tm">R$187,34</td></tr>
+          <tr><td class="tbold cv-i">searchppc</td><td class="tm">3</td><td class="tm cv-g">2</td><td><span class="chip chip-b">66,7%</span></td><td class="tm cv-i">R$383,75</td><td class="tm">R$191,88</td></tr>
+          <tr><td class="tbold tmuted">sem campaign</td><td class="tm">145</td><td class="tm cv-g">38</td><td><span class="chip chip-r">26,2%</span></td><td class="tm tmuted">R$4.491,92</td><td class="tm tmuted">R$118,21</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">utm_medium × receita</span><span class="pill pill-k">Kiwify</span></div>
+      <table class="dtable">
+        <thead><tr><th>Medium</th><th>Tent.</th><th>Aprv.</th><th>Conv.</th><th>Receita</th><th>Ticket</th></tr></thead>
+        <tbody>
+          <tr><td class="tbold cv-k">10licencas</td><td class="tm">2</td><td class="tm cv-g">2</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-k">R$435,06</td><td class="tm">R$217,53</td></tr>
+          <tr><td class="tbold cv-k">10licenca</td><td class="tm">2</td><td class="tm cv-g">2</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-k">R$369,12</td><td class="tm">R$184,56</td></tr>
+          <tr><td class="tbold cv-k">1licenca</td><td class="tm">1</td><td class="tm cv-g">1</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-k">R$132,53</td><td class="tm">R$132,53</td></tr>
+          <tr><td class="tbold tmuted">sem medium</td><td class="tm">148</td><td class="tm cv-g">40</td><td><span class="chip chip-r">27%</span></td><td class="tm tmuted">R$4.875,67</td><td class="tm tmuted">R$121,89</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">SCK — canal de afiliados</span><span class="pill pill-k">Kiwify</span></div>
+      <table class="dtable">
+        <thead><tr><th>SCK</th><th>Tent.</th><th>Aprv.</th><th>Conv.</th><th>Receita</th><th>Ticket</th></tr></thead>
+        <tbody>
+          <tr style="background:var(--k-dim)"><td class="tbold cv-k">pagina_oficial</td><td class="tm">35</td><td class="tm cv-g">22</td><td><span class="chip chip-g">62,9%</span></td><td class="tm cv-k">R$3.150,42</td><td class="tm">R$143,20</td></tr>
+          <tr><td class="tbold cv-a">marketing_afiliado</td><td class="tm">3</td><td class="tm cv-g">3</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-a">R$258,30</td><td class="tm">R$86,10</td></tr>
+          <tr><td class="tbold tmuted">sem SCK</td><td class="tm">115</td><td class="tm cv-g">20</td><td><span class="chip chip-r">17,4%</span></td><td class="tm tmuted">R$2.403,66</td><td class="tm tmuted">R$120,18</td></tr>
+        </tbody>
+      </table>
+      <div class="alert alert-k" style="margin-top:1rem"><div class="alert-ico">🎯</div><div><strong>pagina_oficial converte 62,9%</strong> — 3,6× melhor que sem SCK. Priorize o canal de página oficial dos afiliados.</div></div>
+    </div>
+  </div>
+
+  <div class="sec">Origens Hotmart</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Origem de checkout</span><span class="pill pill-h">Hotmart</span></div>
+      <div class="bar-list">
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Afiliado · marketing_afiliado</span><span class="bar-amt">8 transações · R$1.184</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--h)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Cademi · vitrine superpresell</span><span class="bar-amt">6 transações · R$813</span></div><div class="bar-track"><div class="bar-fill" style="width:75%;background:var(--h)bb"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">HOTMART_SITE / direto</span><span class="bar-amt">3 transações</span></div><div class="bar-track"><div class="bar-fill" style="width:37%;background:var(--h)66"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Afiliado · pagina_oficial</span><span class="bar-amt">2 transações</span></div><div class="bar-track"><div class="bar-fill" style="width:25%;background:var(--h)44"></div></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Parâmetro src</span><span class="pill pill-h">Hotmart</span></div>
+      <div class="bar-list">
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">auladisplay10k</span><span class="bar-amt">2 transações</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--h)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">alunoGpa</span><span class="bar-amt">2 transações</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--h)cc"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">cci / okcdd3C</span><span class="bar-amt">2 transações</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--h)99"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">ytoliver</span><span class="bar-amt">1 transação</span></div><div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--h)66"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">ytcaio</span><span class="bar-amt">1 transação</span></div><div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--h)44"></div></div></div>
+      </div>
+      <div class="alert alert-y" style="margin-top:1rem"><div class="alert-ico">⚠️</div><div>Hotmart: só <strong>R$188,70</strong> confirmado (1 Aprovado). Total das ofertas R$3.881 — restante pendente ou atrasado.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     TAB: PRODUTOS
+════════════════════════════════ -->
+<div id="tab-produtos" class="tab-pane">
+
+  <div class="sec">Receita por produto</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Receita líquida por produto</span><span class="pill pill-k">Kiwify</span></div>
+      <div class="bar-list">
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Presell Ultimate</span><span class="bar-amt">R$2.801 · 62 tent. · 21 pagas</span></div><div class="bar-track"><div class="bar-fill" style="width:48%;background:var(--k)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Presell Ultimate Pro</span><span class="bar-amt">R$1.320 · 28 tent. · 7 pagas</span></div><div class="bar-track"><div class="bar-fill" style="width:22.7%;background:var(--k)cc"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Pixel</span><span class="bar-amt">R$462 · 1 tent. · via bump</span></div><div class="bar-track"><div class="bar-fill" style="width:7.9%;background:var(--warn)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Links</span><span class="bar-amt">R$351 · 23 tent. · 4 pagas</span></div><div class="bar-track"><div class="bar-fill" style="width:6%;background:var(--k)aa"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Pack Modelos Premium</span><span class="bar-amt">R$341 · 8 tent. · 4 pagas</span></div><div class="bar-track"><div class="bar-fill" style="width:5.9%;background:var(--k)88"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Combo Máq. Vendas 360°</span><span class="bar-amt">R$175 · 1 tent.</span></div><div class="bar-track"><div class="bar-fill" style="width:3%;background:var(--acc)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Links PRO</span><span class="bar-amt">R$175 · 10 tent. · 1 paga</span></div><div class="bar-track"><div class="bar-fill" style="width:3%;background:var(--k)66"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">ClickPro</span><span class="bar-amt">R$129 · 9 tent. · 5 pagas</span></div><div class="bar-track"><div class="bar-fill" style="width:2.2%;background:var(--k)44"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Subdomínios Ilimitados</span><span class="bar-amt">R$57 · 1 tent.</span></div><div class="bar-track"><div class="bar-fill" style="width:1%;background:var(--k)33"></div></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Volume por produto</span><span class="pill pill-h">Hotmart</span></div>
+      <div class="bar-list">
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Presell</span><span class="bar-amt">12 transações · R$1.529</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--h)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Links 2024</span><span class="bar-amt">11 transações · R$1.707</span></div><div class="bar-track"><div class="bar-fill" style="width:91.7%;background:var(--h)cc"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Super Links Pro 2024</span><span class="bar-amt">2 transações · R$409</span></div><div class="bar-track"><div class="bar-fill" style="width:16.7%;background:var(--h)88"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">goHacks</span><span class="bar-amt">1 transação · R$157</span></div><div class="bar-track"><div class="bar-fill" style="width:8.3%;background:var(--h)66"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">Plugin Super Presell</span><span class="bar-amt">1 transação · R$79</span></div><div class="bar-track"><div class="bar-fill" style="width:8.3%;background:var(--h)44"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Tabela completa — Kiwify</div>
+  <div class="panel g1">
+    <div class="panel-head"><span class="panel-title">Todos os produtos · métricas completas</span><span class="pill pill-k">Kiwify</span></div>
+    <table class="dtable">
+      <thead><tr><th>Produto</th><th>Tentativas</th><th>Aprovadas</th><th>Conversão</th><th>Receita Líq.</th><th>Ticket Médio</th><th>Obs.</th></tr></thead>
+      <tbody>
+        <tr><td class="tbold">Super Presell Ultimate</td><td class="tm">62</td><td class="tm cv-g">21</td><td><span class="chip chip-y">33,9%</span></td><td class="tm cv-k">R$2.801</td><td class="tm">R$267,15</td><td class="tm tmuted">—</td></tr>
+        <tr><td class="tbold">Super Presell Ultimate Pro</td><td class="tm">28</td><td class="tm cv-g">7</td><td><span class="chip chip-y">25,0%</span></td><td class="tm cv-k">R$1.320</td><td class="tm">R$236,75</td><td class="tm tmuted">—</td></tr>
+        <tr><td class="tbold">Super Links</td><td class="tm">23</td><td class="tm cv-g">4</td><td><span class="chip chip-r">17,4%</span></td><td class="tm cv-k">R$351</td><td class="tm">R$201,95</td><td class="tm tmuted">—</td></tr>
+        <tr><td class="tbold">Super Links PRO</td><td class="tm">10</td><td class="tm cv-g">1</td><td><span class="chip chip-r">10,0%</span></td><td class="tm cv-k">R$175</td><td class="tm">R$197,00</td><td class="tm tmuted">—</td></tr>
+        <tr><td class="tbold">ClickPro</td><td class="tm">9</td><td class="tm cv-g">5</td><td><span class="chip chip-g">55,6%</span></td><td class="tm cv-k">R$129</td><td class="tm">R$67,00</td><td class="tm tmuted">melhor conv.</td></tr>
+        <tr><td class="tbold">Pack Modelos Premium</td><td class="tm">8</td><td class="tm cv-g">4</td><td><span class="chip chip-g">50,0%</span></td><td class="tm cv-k">R$341</td><td class="tm">R$101,42</td><td class="tm tmuted">bump freq.</td></tr>
+        <tr><td class="tbold">Gohacks Pro</td><td class="tm">8</td><td class="tm tmuted">0</td><td><span class="chip chip-r">0%</span></td><td class="tm tmuted">—</td><td class="tm tmuted">—</td><td class="tm cv-d">⚠️ zero conv.</td></tr>
+        <tr><td class="tbold cv-w">Super Pixel</td><td class="tm">1</td><td class="tm cv-g">1</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-w">R$462</td><td class="tm cv-w">R$865,03</td><td class="tm tmuted">via bump</td></tr>
+        <tr><td class="tbold">Subdomínios Ilimitados</td><td class="tm">1</td><td class="tm cv-g">1</td><td><span class="chip chip-g">100%</span></td><td class="tm cv-k">R$57</td><td class="tm">R$127,00</td><td class="tm tmuted">—</td></tr>
+      </tbody>
+    </table>
+    <div class="alert alert-r" style="margin-top:1rem"><div class="alert-ico">🚨</div><div><strong>Gohacks Pro: 8 tentativas, 0 conversões.</strong> Produto com problema de oferta, preço ou landing page — investigar imediatamente.</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════
+     TAB: AFILIADOS
+════════════════════════════════ -->
+<div id="tab-afiliados" class="tab-pane">
+
+  <div class="sec">Top afiliados por tentativas</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Afiliados — volume</span><span class="pill pill-k">Kiwify</span></div>
+      <div class="bar-list" style="margin-bottom:1.25rem">
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">METODO PNG PRODUTOS DIGITAIS</span><span class="bar-amt">22 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--k)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">PFS DE SOUZA MARKETING DIGITAL</span><span class="bar-amt">10 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:45.5%;background:var(--k)cc"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">MAYARA PRADO MARKETING LTDA</span><span class="bar-amt">6 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:27.3%;background:var(--k)aa"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">AMG NEGOCIOS ONLINE LTDA</span><span class="bar-amt">5 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:22.7%;background:var(--k)88"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">JOTAPE ALVES PRODUTOS DIGITAIS</span><span class="bar-amt">4 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:18.2%;background:var(--k)66"></div></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Afiliados — volume</span><span class="pill pill-h">Hotmart</span></div>
+      <div class="bar-list">
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">NODZ DIGITAL LTDA</span><span class="bar-amt">11 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--h)"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">2LL Marketing Digital Ltda</span><span class="bar-amt">3 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:27.3%;background:var(--h)cc"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">marcos ney fernandes gouveia</span><span class="bar-amt">2 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:18.2%;background:var(--h)99"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">WGA DIGITAL LTDA</span><span class="bar-amt">2 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:18.2%;background:var(--h)77"></div></div></div>
+        <div class="bar-row"><div class="bar-meta"><span class="bar-name">CCP MARKETING DIGITAL LTDA</span><span class="bar-amt">2 tentativas</span></div><div class="bar-track"><div class="bar-fill" style="width:18.2%;background:var(--h)55"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Tabela detalhada</div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Afiliados identificados</span><span class="pill pill-k">Kiwify</span></div>
+      <table class="dtable">
+        <thead><tr><th>#</th><th>Afiliado</th><th>Email</th><th>Tent.</th></tr></thead>
+        <tbody>
+          <tr><td class="tm tmuted">1</td><td class="tbold">METODO PNG PRODUTOS DIGITAIS</td><td class="tm tmuted" style="font-size:.62rem">matheusferreira4056@...</td><td class="tm cv-k">22</td></tr>
+          <tr><td class="tm tmuted">2</td><td class="tbold">PFS DE SOUZA MARKETING DIGITAL</td><td class="tm tmuted">—</td><td class="tm cv-k">10</td></tr>
+          <tr><td class="tm tmuted">3</td><td class="tbold">MAYARA PRADO MARKETING</td><td class="tm tmuted">—</td><td class="tm cv-k">6</td></tr>
+          <tr><td class="tm tmuted">4</td><td class="tbold">AMG NEGOCIOS ONLINE</td><td class="tm tmuted">—</td><td class="tm cv-k">5</td></tr>
+          <tr><td class="tm tmuted">5</td><td class="tbold">JOTAPE ALVES PRODUTOS DIGITAIS</td><td class="tm tmuted">—</td><td class="tm cv-k">4</td></tr>
+          <tr><td class="tm tmuted">6</td><td class="tbold">EJS MARKETING E NEGOCIOS</td><td class="tm tmuted">—</td><td class="tm cv-k">1 (bump R$462)</td></tr>
+          <tr><td class="tm tmuted">7</td><td class="tbold">PINNER COMPANY LTDA</td><td class="tm tmuted">—</td><td class="tm cv-k">1 (bump R$92)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Afiliados detalhados</span><span class="pill pill-h">Hotmart</span></div>
+      <table class="dtable">
+        <thead><tr><th>#</th><th>Afiliado</th><th>Tent.</th><th>Produto principal</th></tr></thead>
+        <tbody>
+          <tr><td class="tm tmuted">1</td><td class="tbold">NODZ DIGITAL LTDA</td><td class="tm cv-h">11</td><td class="tm tmuted">Super Links / Super Presell</td></tr>
+          <tr><td class="tm tmuted">2</td><td class="tbold">2LL Marketing Digital Ltda</td><td class="tm cv-h">3</td><td class="tm tmuted">Super Presell</td></tr>
+          <tr><td class="tm tmuted">3</td><td class="tbold">marcos ney fernandes gouveia</td><td class="tm cv-h">2</td><td class="tm tmuted">Super Links 2024</td></tr>
+          <tr><td class="tm tmuted">4</td><td class="tbold">WGA DIGITAL LTDA</td><td class="tm cv-h">2</td><td class="tm tmuted">Super Presell</td></tr>
+          <tr><td class="tm tmuted">5</td><td class="tbold">CCP MARKETING DIGITAL LTDA</td><td class="tm cv-h">2</td><td class="tm tmuted">Super Presell</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /dash-main -->
+</div><!-- /dash-layout -->
+
+</div><!-- /wrap -->
+
+<script>
+function sw(id,btn){
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// Hourly chart
+const hd={0:8,1:15,2:4,3:8,4:4,5:12,6:16,7:4,8:3,9:3,10:3,11:1,12:5,13:7,14:10,15:3,16:4,17:1,18:1,19:3,20:7,21:6,22:14,23:11};
+const mx=Math.max(...Object.values(hd));
+const hc=document.getElementById('hchart');
+if(hc){
+  for(let h=0;h<24;h++){
+    const v=hd[h]||0,pct=(v/mx)*100;
+    const w=document.createElement('div');w.className='hbar-w';
+    const b=document.createElement('div');b.className='hbar';
+    b.style.height=pct+'%';
+    const hue=160-pct*0.6;
+    b.style.background=`hsla(${hue},80%,55%,0.85)`;
+    b.title=`${String(h).padStart(2,'0')}h: ${v} tentativas`;
+    w.appendChild(b);hc.appendChild(w);
+  }
+}
+
+// Stagger card animations
+document.querySelectorAll('.scard').forEach((c,i)=>{
+  if(!c.style.animationDelay) c.style.animationDelay=(i*0.05)+'s';
+});
+</script>
+</body>
+</html>
